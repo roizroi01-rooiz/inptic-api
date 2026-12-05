@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>GestionApp</RootNamespace>
+    <AssemblyName>GestionApp</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- API REST intégrée (ASP.NET Core) -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- Base de données SQLite -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.4.1-pre1" />
+    <!-- Page de test de l'API -->
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
+  </ItemGroup>
+
+</Project>
