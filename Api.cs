@@ -19,10 +19,10 @@ namespace GestionApp
     {
         private const string SUPABASE_URL = "https://umsmvrtomushsrxgkjg.supabase.co"; 
         
-        // ⚠️ NOUVELLE CLÉ SECRÈTE INTÉGRÉE ICI
-        private const string SUPABASE_KEY = "sb_secret_E73TSx08d0T0PwePYKxXZQ_kTnIyhEy"; 
+        // ✅ LA NOUVELLE CLÉ SECRÈTE EST ICI
+        private const string SUPABASE_KEY = "sb_secret_EbVEmZseiA7_mGzc1pWGRw_9dhmIocL"; 
         
-        private const string BUCKET = "pdf"; // Vérifiez bien qu'il n'y a pas de "s" à la fin
+        private const string BUCKET = "pdf"; 
 
         public static void MapRoutes(WebApplication app)
         {
@@ -41,7 +41,7 @@ namespace GestionApp
 
             api.MapGet("/users", () => Results.Ok(Database.GetUsers()));
 
-            // --- ENVOI PDF VERS SUPABASE ---
+            // --- ENVOI PDF ---
             api.MapPost("/documents/upload", async (HttpRequest request) => {
                 var form = await request.ReadFormAsync();
                 var file = form.Files.GetFile("file");
@@ -53,24 +53,40 @@ namespace GestionApp
                 content.Add(new StreamContent(file.OpenReadStream()), "file", file.FileName);
 
                 var res = await client.PostAsync($"{SUPABASE_URL}/storage/v1/object/{BUCKET}/{file.FileName}", content);
-                return res.IsSuccessStatusCode ? Results.Ok() : Results.Problem("Erreur d'envoi vers Supabase.");
+                
+                if (!res.IsSuccessStatusCode) {
+                    string error = await res.Content.ReadAsStringAsync();
+                    return Results.Problem($"Erreur Supabase : {error}");
+                }
+                return Results.Ok();
             });
 
             // --- LISTE DES PDF ---
             api.MapGet("/documents", async () => {
-                using var client = new HttpClient();
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", SUPABASE_KEY);
-                var payload = new { prefix = "", limit = 100, offset = 0 };
-                var res = await client.PostAsJsonAsync($"{SUPABASE_URL}/storage/v1/object/list/{BUCKET}", payload);
-                
-                if (res.IsSuccessStatusCode) {
-                    var json = await res.Content.ReadAsStringAsync();
-                    var files = System.Text.Json.JsonSerializer.Deserialize<List<SupabaseFile>>(json);
-                    var names = new List<string>();
-                    foreach (var f in files) names.Add(f.name);
-                    return Results.Ok(names);
+                try
+                {
+                    using var client = new HttpClient();
+                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", SUPABASE_KEY);
+                    var payload = new { prefix = "", limit = 100, offset = 0 };
+                    var res = await client.PostAsJsonAsync($"{SUPABASE_URL}/storage/v1/object/list/{BUCKET}", payload);
+                    
+                    if (res.IsSuccessStatusCode) {
+                        var json = await res.Content.ReadAsStringAsync();
+                        var files = System.Text.Json.JsonSerializer.Deserialize<List<SupabaseFile>>(json);
+                        var names = new List<string>();
+                        foreach (var f in files) names.Add(f.name);
+                        return Results.Ok(names);
+                    }
+                    else
+                    {
+                        string error = await res.Content.ReadAsStringAsync();
+                        return Results.Problem($"Erreur Supabase : {error}");
+                    }
                 }
-                return Results.Ok(new List<string>());
+                catch (Exception ex)
+                {
+                    return Results.Problem($"Erreur interne : {ex.Message}");
+                }
             });
 
             // --- TELECHARGEMENT PDF ---
