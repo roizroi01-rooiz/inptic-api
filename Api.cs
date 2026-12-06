@@ -3,10 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Net.Http.Json; // <-- LA LIGNE QUI MANQUAIT EST ICI
+using System.Net.Http.Json;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using GestionApp.Data;
@@ -18,33 +17,14 @@ namespace GestionApp
 
     public static class ApiServer
     {
-        private static readonly string Url = "http://0.0.0.0:" + (Environment.GetEnvironmentVariable("PORT") ?? "8080");
-        static WebApplication app;
-
-        // Configuration Supabase
         private const string SUPABASE_URL = "https://umsmvrtomushsrxgkjg.supabase.co"; 
-        private const string SUPABASE_KEY = "sb_secret_Xy1AUr4RBKbSaHJOBbctUg_1C1xvo3r"; 
-        private const string BUCKET = "pdf"; // Votre dossier s'appelle "pdf"
+        
+        // ⚠️ NOUVELLE CLÉ SECRÈTE INTÉGRÉE ICI
+        private const string SUPABASE_KEY = "sb_secret_E73TSx08d0T0PwePYKxXZQ_kTnIyhEy"; 
+        
+        private const string BUCKET = "pdf"; // Vérifiez bien qu'il n'y a pas de "s" à la fin
 
-        public static void Start()
-        {
-            var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
-            builder.WebHost.UseUrls(Url);
-            builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
-            builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
-
-            app = builder.Build();
-            app.UseCors();
-            app.UseSwagger();
-            app.UseSwaggerUI();
-            MapRoutes(app);
-            app.StartAsync().GetAwaiter().GetResult();
-        }
-
-        public static void Stop() { if (app != null) app.StopAsync().GetAwaiter().GetResult(); }
-
-        static void MapRoutes(WebApplication app)
+        public static void MapRoutes(WebApplication app)
         {
             var api = app.MapGroup("/api");
 
@@ -73,7 +53,7 @@ namespace GestionApp
                 content.Add(new StreamContent(file.OpenReadStream()), "file", file.FileName);
 
                 var res = await client.PostAsync($"{SUPABASE_URL}/storage/v1/object/{BUCKET}/{file.FileName}", content);
-                return res.IsSuccessStatusCode ? Results.Ok() : Results.Problem("Erreur d'envoi.");
+                return res.IsSuccessStatusCode ? Results.Ok() : Results.Problem("Erreur d'envoi vers Supabase.");
             });
 
             // --- LISTE DES PDF ---
